@@ -82,6 +82,13 @@ pub struct Project {
     deny_unknown_fields
 )]
 pub enum Section {
+    Summary(Vec<Summary>),
+    Education(Vec<Education>),
+    Projects(Vec<Project>),
+    Publications(Vec<Publication>),
+    Certifications(Vec<Certification>),
+    Awards(Vec<Award>),
+    Skills(Vec<Skill>),
     WorkExperience(Vec<WorkExperience>),
     Volunteering(Vec<WorkExperience>),
 }
@@ -120,6 +127,13 @@ pub struct Award {
 pub struct Skill {
     pub category: String,
     pub skills: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cv {
+    pub header: Header,
+    pub sections: Vec<Section>,
 }
 
 #[cfg(test)]
