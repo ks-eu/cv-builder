@@ -209,6 +209,20 @@ impl Cv {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn ongoing_entries_require_an_explicit_null_end() {
+        let mut cv = example();
+        for section in cv["sections"].as_array_mut().unwrap() {
+            let entry = section["entries"][0].as_object_mut().unwrap();
+            if entry.remove("end").is_some() {
+                assert!(
+                    serde_json::from_value::<Section>(section.clone()).is_err(),
+                    "{section}"
+                );
+            }
+        }
+    }
+
     use super::*;
     use serde_json::{Value, json};
 
