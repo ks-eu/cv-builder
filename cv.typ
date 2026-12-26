@@ -68,7 +68,19 @@
   #align(left)[_Publication Link:_ #web(item.url)]
 ]
 
+#let certification(item) = [
+  #row(strong(item.name), date(item.date))
+  #item.institution
+]
+
+#let award(item) = [
+  #certification(item) \
+  #item.summary
+]
+
 #let layouts = (
+  certifications: ("Certifications", certification),
+  awards: ("Awards / Honours", award),
   publications: ("Publications", publication),
   projects: ("Projects", project),
   work_experience: ("Work Experience", role),
