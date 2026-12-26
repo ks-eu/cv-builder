@@ -86,6 +86,18 @@ pub enum Section {
     Volunteering(Vec<WorkExperience>),
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Publication {
+    pub title: String,
+    pub date: Month,
+    pub authors: Vec<String>,
+    pub journal: String,
+    pub summary: String,
+    pub bullets: Vec<String>,
+    pub url: String,
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
