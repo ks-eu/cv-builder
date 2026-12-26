@@ -153,6 +153,19 @@ fn check_range(start: &Month, end: Option<&Month>) -> Result<(), &'static str> {
     Ok(())
 }
 
+fn check_email(email: &str) -> Result<(), &'static str> {
+    if email.contains(char::is_whitespace)
+        || email.contains(char::is_control)
+        || email.contains(['?', '#', '%', '&'])
+        || !email
+            .split_once('@')
+            .is_some_and(|(user, host)| !user.is_empty() && !host.is_empty() && !host.contains('@'))
+    {
+        return Err("invalid email address");
+    }
+    Ok(())
+}
+
 impl Cv {
     pub fn validate(&self) -> Result<(), &'static str> {
         let header = &self.header;
@@ -160,15 +173,7 @@ impl Cv {
             return Err("missing name");
         }
         if let Some(email) = &header.email {
-            if email.contains(char::is_whitespace)
-                || email.contains(char::is_control)
-                || email.contains(['?', '#', '%', '&'])
-                || !email.split_once('@').is_some_and(|(user, host)| {
-                    !user.is_empty() && !host.is_empty() && !host.contains('@')
-                })
-            {
-                return Err("invalid email address");
-            }
+            check_email(email)?;
         }
         for url in header.github.iter().chain(&header.linkedin) {
             check_link(url)?;
@@ -204,6 +209,9 @@ impl Cv {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
     #[test]
     fn invalid_payloads_are_rejected() {
         assert!(serde_json::from_str::<Cv>("{").is_err());
@@ -235,8 +243,6 @@ mod tests {
             .validate()
             .unwrap();
     }
-    use super::*;
-    use serde_json::{Value, json};
 
     #[test]
     fn complete_cv_preserves_section_and_entry_order() {
@@ -244,6 +250,7 @@ mod tests {
         value["sections"].as_array_mut().unwrap().reverse();
         round_trip::<Cv>(value);
     }
+
     #[test]
     fn every_section_requires_typed_entries() {
         let mut cv = example();
@@ -259,6 +266,7 @@ mod tests {
     fn example() -> Value {
         serde_json::from_str(include_str!("../../cv.json")).unwrap()
     }
+
     #[test]
     fn month_requires_a_real_year_and_month() {
         round_trip::<Month>(json!("2024-09"));
