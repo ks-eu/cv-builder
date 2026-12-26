@@ -43,7 +43,12 @@ fn compile(program: &str, source: &str) -> Result<Vec<u8>, CvError> {
         .stderr(Stdio::piped())
         .spawn()
         .map_err(CvError::Io)?;
-    let write_result = child.stdin.take().unwrap().write_all(source.as_bytes());
+    // Reap the compiler even if it closes stdin early.
+    let write_result = child
+        .stdin
+        .take()
+        .expect("piped stdin")
+        .write_all(source.as_bytes());
     let output = child.wait_with_output().map_err(CvError::Io)?;
     if !output.status.success() {
         return Err(CvError::Compilation(
