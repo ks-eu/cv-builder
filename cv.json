@@ -127,6 +127,20 @@
           "summary": "Recognised for creating a network of beginner-friendly cycle routes across Bristol."
         }
       ]
+    },
+    {
+      "type": "skills",
+      "entries": [
+        {
+          "category": "Programming Languages",
+          "skills": [
+            "Rust",
+            "Python",
+            "JavaScript",
+            "SQL"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -118,6 +118,11 @@ pub struct Award {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn skills_entry() {
+        round_trip::<Skill>(entry("skills"));
+        assert!(serde_json::from_value::<Skill>(json!({})).is_err());
+    }
+    #[test]
     fn awards_entry() {
         round_trip::<Award>(entry("awards"));
         assert!(serde_json::from_value::<Award>(json!({})).is_err());
