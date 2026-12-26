@@ -169,3 +169,23 @@ fn generate_pdf_from_json() {
     let input = br#"{"header":{"name":" "},"sections":[]}"#;
     assert!(backend::generate_pdf(input).is_err());
 }
+
+#[test]
+fn cv_content_is_literal_and_cannot_set_mail_headers() {
+    let message = r#""λ café" #panic("oops") \ *bold* [test] $1 & 2"#;
+    let mut input = serde_json::json!({
+       "header":{"name":"Zoë Example"},
+       "sections":[{"type":"summary","entries":[{"text":message}]}]
+    });
+    let pdf = backend::generate_pdf(&serde_json::to_vec(&input).unwrap()).unwrap();
+    let output = inspect(&pdf, "pdftotext", &["-", "-"]);
+    assert!(
+        output.contains("Zoë Example") && output.contains(message),
+        "{output}"
+    );
+    input["header"]["email"] = serde_json::json!("user@example.com?subject=unexpected");
+    assert!(matches!(
+        backend::generate_pdf(&serde_json::to_vec(&input).unwrap()),
+        Err(backend::CvError::Invalid(_))
+    ));
+}
