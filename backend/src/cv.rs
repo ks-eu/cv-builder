@@ -41,6 +41,17 @@ pub struct Summary {
     pub text: String,
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Education {
+    pub institution: String,
+    pub qualification: String,
+    pub start: Month,
+    pub end: Option<Month>,
+    pub summary: String,
+    pub bullets: Vec<String>,
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
