@@ -1,0 +1,40 @@
+use crate::cv::Cv;
+use std::io::{self, Write};
+use std::process::{Command, Stdio};
+
+const TEMPLATE: &str = include_str!("../../cv.typ");
+
+#[derive(Debug)]
+pub enum CvError {
+    Json(serde_json::Error),
+    Invalid(&'static str),
+    Io(io::Error),
+    Compilation,
+}
+
+/// Parses a complete CV and runs the local Typst compiler synchronously.
+pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError> {
+    let cv: Cv = serde_json::from_slice(input).map_err(CvError::Json)?;
+    cv.validate().map_err(CvError::Invalid)?;
+    let json = serde_json::to_string(&cv).map_err(CvError::Json)?;
+    // Quote the serialised JSON as one string literal, including its escape characters.
+    let literal = serde_json::to_string(&json).map_err(CvError::Json)?;
+    let template = TEMPLATE
+        .strip_suffix("#render(json(\"cv.json\"))\n")
+        .ok_or(CvError::Compilation)?;
+    let source = format!("{template}#render(json(bytes({literal})))");
+    let mut child = Command::new("typst")
+        .args(["compile", "--format", "pdf", "-", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(CvError::Io)?;
+    let write_result = child.stdin.take().unwrap().write_all(source.as_bytes());
+    let output = child.wait_with_output().map_err(CvError::Io)?;
+    if !output.status.success() {
+        return Err(CvError::Compilation);
+    }
+    write_result.map_err(CvError::Io)?;
+    Ok(output.stdout)
+}
