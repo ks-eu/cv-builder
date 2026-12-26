@@ -14,6 +14,18 @@ pub struct Header {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn month_requires_a_real_year_and_month() {
+        round_trip::<Month>(json!("2024-09"));
+        for bad in [
+            "2024-00", "2024-13", "2024-1", "0000-11", "xxxx-02", "2024/12", "2024-+1", "日月1",
+        ] {
+            assert!(
+                serde_json::from_value::<Month>(json!(bad)).is_err(),
+                "{bad}"
+            );
+        }
+    }
     use super::*;
     use serde_json::{Value, json};
 
