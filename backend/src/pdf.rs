@@ -39,3 +39,17 @@ pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError> {
     write_result.map_err(CvError::Io)?;
     Ok(output.stdout)
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_compiler_and_invalid_source_are_distinct() {
+        assert!(
+            matches!(compile("/missing/typst", "test"), Err(CvError::Io(err)) if err.kind()==io::ErrorKind::NotFound)
+        );
+        assert!(
+            matches!(compile("typst", "#let ="),Err(CvError::Compilation(message)) if message.contains("error"))
+        );
+    }
+}
