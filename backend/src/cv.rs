@@ -74,6 +74,18 @@ pub struct Project {
     pub github: String,
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(
+    tag = "type",
+    content = "entries",
+    rename_all = "snake_case",
+    deny_unknown_fields
+)]
+pub enum Section {
+    WorkExperience(Vec<WorkExperience>),
+    Volunteering(Vec<WorkExperience>),
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
