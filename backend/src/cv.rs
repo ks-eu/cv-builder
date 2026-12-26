@@ -1,0 +1,19 @@
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
+    fn round_trip<T: serde::de::DeserializeOwned + serde::Serialize>(input: Value) {
+        let parsed: T = serde_json::from_value(input.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), input);
+    }
+
+    #[test]
+    fn header_contacts_are_optional() {
+        round_trip::<Header>(json!({"name":"Alex Morgan"}));
+        round_trip::<Header>(
+            json!({"name":"Alex Morgan","email":"alex@example.com","linkedin":"https://linkedin.com/in/alex","github":"https://github.com/alex"}),
+        );
+        assert!(serde_json::from_str::<Header>("{}").is_err());
+    }
+}
