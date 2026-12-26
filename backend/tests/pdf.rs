@@ -91,3 +91,24 @@ fn renders_projects() {
         "{output}"
     );
 }
+#[test]
+fn renders_publications() {
+    let output = text();
+    assert!(
+        output.contains("PUBLICATIONS Forecasting Delays on Regional Rail Routes"),
+        "{output}"
+    );
+    assert!(output.contains("Nov 2023"), "{output}");
+    assert!(
+        output.contains("Alex Morgan, Sam Rivera, Priya Chen"),
+        "{output}"
+    );
+    assert!(
+        output.contains("Journal of Regional Transport Data"),
+        "{output}"
+    );
+    assert!(
+        output.contains("Publication Link: example.org/publications/rail-delays"),
+        "{output}"
+    );
+}
