@@ -58,6 +58,7 @@ fn compile(program: &str, source: &str) -> Result<Vec<u8>, CvError> {
     write_result.map_err(CvError::Io)?;
     Ok(output.stdout)
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,7 +69,7 @@ mod tests {
             matches!(compile("/missing/typst", "test"), Err(CvError::Io(err)) if err.kind()==io::ErrorKind::NotFound)
         );
         assert!(
-            matches!(compile("typst", "#let ="),Err(CvError::Compilation(message)) if message.contains("error"))
+            matches!(compile("typst", "#let ="), Err(CvError::Compilation(message)) if message.contains("error"))
         );
     }
 }

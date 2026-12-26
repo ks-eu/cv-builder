@@ -46,6 +46,7 @@ fn reference_header() {
     assert!(inspect(pdf, "pdffonts", &["-"]).contains("LiterationSans"));
     assert!(inspect(pdf, "pdfinfo", &["-"]).contains("(A4)"));
 }
+
 #[test]
 fn renders_summary() {
     let output = text();
@@ -54,6 +55,7 @@ fn renders_summary() {
         "{output}"
     );
 }
+
 #[test]
 fn renders_education() {
     let output = text();
@@ -65,6 +67,7 @@ fn renders_education() {
     assert!(output.contains("BSc Computer Science"), "{output}");
     assert!(output.contains("Compared three methods"), "{output}");
 }
+
 #[test]
 fn renders_roles() {
     let output = text();
@@ -81,6 +84,7 @@ fn renders_roles() {
     );
     assert!(output.contains("Mar 2023 – Oct 2025"), "{output}");
 }
+
 #[test]
 fn renders_projects() {
     let output = text();
@@ -94,6 +98,7 @@ fn renders_projects() {
         "{output}"
     );
 }
+
 #[test]
 fn renders_publications() {
     let output = text();
@@ -115,6 +120,7 @@ fn renders_publications() {
         "{output}"
     );
 }
+
 #[test]
 fn renders_distinctions() {
     let output = text();
@@ -135,6 +141,7 @@ fn renders_distinctions() {
     assert!(output.contains("Avon Cycling Forum"), "{output}");
     assert!(output.contains("Recognised for creating"), "{output}");
 }
+
 #[test]
 fn renders_skills() {
     let output = text();
@@ -151,6 +158,7 @@ fn renders_skills() {
         "{output}"
     );
 }
+
 #[test]
 fn generate_pdf_from_json() {
     let pdf = backend::generate_pdf(include_bytes!("../../cv.json")).unwrap();
@@ -189,16 +197,33 @@ fn cv_content_is_literal_and_cannot_set_mail_headers() {
         Err(backend::CvError::Invalid(_))
     ));
 }
+
 #[test]
 fn pages_keep_all_entries_and_omit_empty_sections() {
-    let entries:Vec<_>=(0..80).map(|i|serde_json::json!({
- "name":format!("Course {i:02} on sustainable transport modelling and regional commuting patterns in large metropolitan areas"),"institution":"Westbridge Institute","date":"2025-10"
- })).collect();
-    let input = serde_json::json!({"header":{"name":"Alex Morgan"},"sections":[
-    {"type":"projects","entries":[]},
-    {"type":"certifications","entries":entries},
-    {"type":"education","entries":[{"institution":"Westbridge","qualification":"Certificate","start":"2026-01","end":null,"summary":"Part time","bullets":[]}]}
-    ]});
+    let entries: Vec<_> = (0..80)
+        .map(|i| {
+            serde_json::json!({
+                "name": format!("Course {i:02} on sustainable transport modelling and regional commuting patterns in large metropolitan areas"),
+                "institution": "Westbridge Institute",
+                "date": "2025-10"
+            })
+        })
+        .collect();
+    let input = serde_json::json!({
+        "header": {"name": "Alex Morgan"},
+        "sections": [
+            {"type": "projects", "entries": []},
+            {"type": "certifications", "entries": entries},
+            {"type": "education", "entries": [{
+                "institution": "Westbridge",
+                "qualification": "Certificate",
+                "start": "2026-01",
+                "end": null,
+                "summary": "Part time",
+                "bullets": []
+            }]}
+        ]
+    });
     let pdf = backend::generate_pdf(&serde_json::to_vec(&input).unwrap()).unwrap();
     let output = inspect(&pdf, "pdftotext", &["-", "-"]);
     assert!(output.matches('\u{c}').count() > 1);
