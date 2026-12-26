@@ -125,6 +125,12 @@ pub struct Skill {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn complete_cv_preserves_section_and_entry_order() {
+        let mut value = example();
+        value["sections"].as_array_mut().unwrap().reverse();
+        round_trip::<Cv>(value);
+    }
+    #[test]
     fn skills_entry() {
         round_trip::<Skill>(entry("skills"));
         assert!(serde_json::from_value::<Skill>(json!({})).is_err());

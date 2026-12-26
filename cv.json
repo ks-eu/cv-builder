@@ -139,6 +139,23 @@
             "JavaScript",
             "SQL"
           ]
+        },
+        {
+          "category": "Technologies",
+          "skills": [
+            "SQLite",
+            "Axum",
+            "Docker",
+            "Git",
+            "Linux"
+          ]
+        },
+        {
+          "category": "Languages",
+          "skills": [
+            "English (native)",
+            "Spanish (professional working proficiency)"
+          ]
         }
       ]
     }
