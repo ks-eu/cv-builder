@@ -1,22 +1,9 @@
 use std::io::Write;
-use std::path::Path;
 use std::process::{Command, Stdio};
 
 fn sample_pdf() -> &'static [u8] {
     static PDF: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
-    PDF.get_or_init(|| {
-        let output = Command::new("typst")
-            .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())
-            .args(["compile", "--format", "pdf", "cv.typ", "-"])
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        output.stdout
-    })
+    PDF.get_or_init(|| backend::generate_pdf(include_bytes!("../../cv.json")).unwrap())
 }
 
 fn inspect(pdf: &[u8], tool: &str, args: &[&str]) -> String {
@@ -164,7 +151,10 @@ fn generate_pdf_from_json() {
     let pdf = backend::generate_pdf(include_bytes!("../../cv.json")).unwrap();
     assert!(pdf.starts_with(b"%PDF-"));
     let rendered = inspect(&pdf, "pdftotext", &["-", "-"]);
-    assert_eq!(rendered, inspect(sample_pdf(), "pdftotext", &["-", "-"]));
+    assert_eq!(
+        rendered,
+        inspect(include_bytes!("../../cv.pdf"), "pdftotext", &["-", "-"]),
+    );
     let urls = inspect(&pdf, "pdfinfo", &["-url", "-"]);
     for link in [
         "mailto:alex.morgan@example.com",

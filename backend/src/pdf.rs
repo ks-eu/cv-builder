@@ -1,62 +1,108 @@
 use crate::cv::Cv;
-use std::io::{self, Write};
-use std::process::{Command, Stdio};
+use std::sync::LazyLock;
+use typst::diag::{FileError, FileResult, SourceResult};
+use typst::foundations::{Bytes, Datetime, Duration};
+use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
+use typst::text::{Font, FontBook};
+use typst::utils::LazyHash;
+use typst::{Library, LibraryExt, World};
+use typst_kit::fonts::{self, FontStore};
 
 const TEMPLATE: &str = include_str!("../../cv.typ");
+static LIBRARY: LazyLock<LazyHash<Library>> = LazyLock::new(|| LazyHash::new(Library::default()));
+static FONTS: LazyLock<FontStore> = LazyLock::new(|| {
+    let mut fonts = FontStore::new();
+    fonts.extend(fonts::system());
+    fonts.extend(fonts::embedded());
+    fonts
+});
 
 #[derive(Debug)]
 pub enum CvError {
     Json(serde_json::Error),
     Invalid(&'static str),
-    Io(io::Error),
     Compilation(String),
 }
 
-/// Parses a complete CV and runs the local Typst compiler synchronously.
+/// Parses a complete CV and renders a PDF synchronously using embedded Typst.
 pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError> {
     let cv: Cv = serde_json::from_slice(input).map_err(CvError::Json)?;
     cv.validate().map_err(CvError::Invalid)?;
-    let json = serde_json::to_string(&cv).map_err(CvError::Json)?;
-    // Quote the serialised JSON as one string literal, including its escape characters.
-    let literal = serde_json::to_string(&json).map_err(CvError::Json)?;
-    let template = TEMPLATE
-        .trim_end()
-        .strip_suffix("#render(json(\"cv.json\"))")
-        .ok_or_else(|| CvError::Compilation("missing template entry point".into()))?;
-    let source = format!("{template}#render(json(bytes({literal})))");
-    compile("typst", &source)
+    let json = serde_json::to_vec(&cv).map_err(CvError::Json)?;
+    compile(TEMPLATE, json)
 }
 
-fn compile(program: &str, source: &str) -> Result<Vec<u8>, CvError> {
-    let mut child = Command::new(program)
-        .args([
-            "compile",
-            "--diagnostic-format",
-            "short",
-            "--format",
-            "pdf",
-            "-",
-            "-",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(CvError::Io)?;
-    // Reap the compiler even if it closes stdin early.
-    let write_result = child
-        .stdin
-        .take()
-        .expect("piped stdin")
-        .write_all(source.as_bytes());
-    let output = child.wait_with_output().map_err(CvError::Io)?;
-    if !output.status.success() {
-        return Err(CvError::Compilation(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
+fn file_id(path: &str) -> FileId {
+    RootedPath::new(
+        VirtualRoot::Project,
+        VirtualPath::new(path).expect("valid virtual path"),
+    )
+    .intern()
+}
+
+struct CvWorld {
+    template: Source,
+    data: Bytes,
+}
+
+impl World for CvWorld {
+    fn library(&self) -> &LazyHash<Library> {
+        &LIBRARY
     }
-    write_result.map_err(CvError::Io)?;
-    Ok(output.stdout)
+
+    fn book(&self) -> &LazyHash<FontBook> {
+        FONTS.book()
+    }
+
+    fn main(&self) -> FileId {
+        self.template.id()
+    }
+
+    fn source(&self, id: FileId) -> FileResult<Source> {
+        if id == self.main() {
+            Ok(self.template.clone())
+        } else {
+            Err(FileError::AccessDenied)
+        }
+    }
+
+    fn file(&self, id: FileId) -> FileResult<Bytes> {
+        if id == file_id("cv.json") {
+            Ok(self.data.clone())
+        } else {
+            self.source(id)
+                .map(|source| Bytes::from_string(source.text().to_owned()))
+        }
+    }
+
+    fn font(&self, index: usize) -> Option<Font> {
+        FONTS.font(index)
+    }
+
+    fn today(&self, _: Option<Duration>) -> Option<Datetime> {
+        None
+    }
+}
+
+fn compile(template: &str, json: Vec<u8>) -> Result<Vec<u8>, CvError> {
+    let world = CvWorld {
+        template: Source::new(file_id("cv.typ"), template.to_owned()),
+        data: Bytes::new(json),
+    };
+    let document = compilation_result(typst::compile(&world).output)?;
+    compilation_result(typst_pdf::pdf(&document, &typst_pdf::PdfOptions::default()))
+}
+
+fn compilation_result<T>(result: SourceResult<T>) -> Result<T, CvError> {
+    result.map_err(|diagnostics| {
+        CvError::Compilation(
+            diagnostics
+                .iter()
+                .map(|diagnostic| diagnostic.message.as_str())
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+    })
 }
 
 #[cfg(test)]
@@ -64,12 +110,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn missing_compiler_and_invalid_source_are_distinct() {
-        assert!(
-            matches!(compile("/missing/typst", "test"), Err(CvError::Io(err)) if err.kind()==io::ErrorKind::NotFound)
-        );
-        assert!(
-            matches!(compile("typst", "#let ="), Err(CvError::Compilation(message)) if message.contains("error"))
-        );
+    fn invalid_template_returns_diagnostics() {
+        assert!(matches!(
+            compile("#let =", vec![]),
+            Err(CvError::Compilation(message)) if message.contains("expected")
+        ));
     }
 }
