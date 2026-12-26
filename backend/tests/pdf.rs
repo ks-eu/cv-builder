@@ -132,3 +132,19 @@ fn renders_distinctions() {
     assert!(output.contains("Avon Cycling Forum"), "{output}");
     assert!(output.contains("Recognised for creating"), "{output}");
 }
+#[test]
+fn renders_skills() {
+    let output = text();
+    assert!(
+        output.contains("SKILLS Programming Languages: Rust, Python, JavaScript, SQL"),
+        "{output}"
+    );
+    assert!(
+        output.contains("Technologies: SQLite, Axum, Docker, Git, Linux"),
+        "{output}"
+    );
+    assert!(
+        output.contains("Languages: English (native), Spanish"),
+        "{output}"
+    );
+}
