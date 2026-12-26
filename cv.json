@@ -85,6 +85,27 @@
           ]
         }
       ]
+    },
+    {
+      "type": "publications",
+      "entries": [
+        {
+          "title": "Forecasting Delays on Regional Rail Routes",
+          "date": "2023-11",
+          "authors": [
+            "Alex Morgan",
+            "Sam Rivera",
+            "Priya Chen"
+          ],
+          "journal": "Journal of Regional Transport Data",
+          "summary": "Compared three forecasting methods for morning and evening commuter services.",
+          "bullets": [
+            "Evaluated each method against six months of previously unseen arrival records.",
+            "Published the evaluation scripts and a guide to reproducing the results."
+          ],
+          "url": "https://example.org/publications/rail-delays"
+        }
+      ]
     }
   ]
 }

@@ -89,6 +89,11 @@ pub enum Section {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn publications_entry() {
+        round_trip::<Publication>(entry("publications"));
+        assert!(serde_json::from_value::<Publication>(json!({})).is_err());
+    }
+    #[test]
     fn volunteering_uses_the_role_layout() {
         let section: Section = serde_json::from_value(
             json!({"type":"volunteering","entries":[entry("volunteering")]}),
