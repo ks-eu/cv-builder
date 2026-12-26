@@ -116,6 +116,17 @@
           "institution": "Westbridge Institute of Transport"
         }
       ]
+    },
+    {
+      "type": "awards",
+      "entries": [
+        {
+          "name": "Community Mobility Award",
+          "date": "2025-09",
+          "institution": "Avon Cycling Forum",
+          "summary": "Recognised for creating a network of beginner-friendly cycle routes across Bristol."
+        }
+      ]
     }
   ]
 }

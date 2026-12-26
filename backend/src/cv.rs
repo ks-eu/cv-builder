@@ -109,6 +109,11 @@ pub struct Certification {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn awards_entry() {
+        round_trip::<Award>(entry("awards"));
+        assert!(serde_json::from_value::<Award>(json!({})).is_err());
+    }
+    #[test]
     fn certifications_entry() {
         round_trip::<Certification>(entry("certifications"));
         assert!(serde_json::from_value::<Certification>(json!({})).is_err());
