@@ -2,7 +2,7 @@ use axum::{
     Json, Router,
     body::Bytes,
     extract::{DefaultBodyLimit, FromRequest, Request},
-    http::{StatusCode, header},
+    http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
     routing::post,
 };
@@ -58,8 +58,7 @@ fn render_error(err: CvError) -> Response {
     }
 }
 
-async fn pdf(request: Request) -> Response {
-    let headers = request.headers();
+fn accepts_json(headers: &HeaderMap) -> bool {
     let mut types = headers.get_all(header::CONTENT_TYPE).iter();
     let is_json = types
         .next()
@@ -70,7 +69,11 @@ async fn pdf(request: Request) -> Response {
         .get_all(header::CONTENT_ENCODING)
         .iter()
         .all(|v| v.as_bytes().eq_ignore_ascii_case(b"identity"));
-    if !is_json || types.next().is_some() || !plain {
+    is_json && types.next().is_none() && plain
+}
+
+async fn pdf(request: Request) -> Response {
+    if !accepts_json(request.headers()) {
         return error(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "unsupported_media_type",
