@@ -112,3 +112,23 @@ fn renders_publications() {
         "{output}"
     );
 }
+#[test]
+fn renders_distinctions() {
+    let output = text();
+    assert!(
+        output.contains("CERTIFICATIONS Certificate in Transport Data Analysis"),
+        "{output}"
+    );
+    assert!(output.contains("Mar 2024"), "{output}");
+    assert!(
+        output.contains("Westbridge Institute of Transport"),
+        "{output}"
+    );
+    assert!(
+        output.contains("AWARDS / HONOURS Community Mobility Award"),
+        "{output}"
+    );
+    assert!(output.contains("Sep 2025"), "{output}");
+    assert!(output.contains("Avon Cycling Forum"), "{output}");
+    assert!(output.contains("Recognised for creating"), "{output}");
+}
