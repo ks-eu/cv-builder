@@ -64,6 +64,16 @@ pub struct WorkExperience {
     pub bullets: Vec<String>,
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Project {
+    pub name: String,
+    pub stack: Vec<String>,
+    pub summary: String,
+    pub bullets: Vec<String>,
+    pub github: String,
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
