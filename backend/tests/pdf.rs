@@ -51,3 +51,14 @@ fn renders_summary() {
         "{output}"
     );
 }
+#[test]
+fn renders_education() {
+    let output = text();
+    assert!(
+        output.contains("EDUCATION University of Bristol"),
+        "{output}"
+    );
+    assert!(output.contains("Sep 2019 – Jun 2022"), "{output}");
+    assert!(output.contains("BSc Computer Science"), "{output}");
+    assert!(output.contains("Compared three methods"), "{output}");
+}
