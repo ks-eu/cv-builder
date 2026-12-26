@@ -1,0 +1,45 @@
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+fn sample_pdf() -> Vec<u8> {
+    let output = Command::new("typst")
+        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())
+        .args(["compile", "--format", "pdf", "cv.typ", "-"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    output.stdout
+}
+
+fn inspect(pdf: &[u8], tool: &str, args: &[&str]) -> String {
+    let mut child = Command::new(tool)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(pdf).unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    String::from_utf8(out.stdout).unwrap()
+}
+
+fn text() -> String {
+    inspect(&sample_pdf(), "pdftotext", &["-", "-"])
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[test]
+fn reference_header() {
+    assert!(text().starts_with("Alex Morgan alex.morgan@example.com | linkedin.com/in/alex-morgan-example | github.com/alex-example"));
+    let pdf = sample_pdf();
+    assert!(inspect(&pdf, "pdffonts", &["-"]).contains("LiterationSans"));
+    assert!(inspect(&pdf, "pdfinfo", &["-"]).contains("(A4)"));
+}
