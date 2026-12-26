@@ -51,7 +51,16 @@
   #bullets(item)
 ]
 
+#let project(item) = [
+  #strong(item.name) \
+  #emph(item.stack.join(", ")) \
+  #item.summary
+  #bullets(item)
+  #align(left)[_Project Link:_ #web(item.github)]
+]
+
 #let layouts = (
+  projects: ("Projects", project),
   work_experience: ("Work Experience", role),
   volunteering: ("Extracurricular / Volunteering", role),
   education: ("Education", education),
