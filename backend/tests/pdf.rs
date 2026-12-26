@@ -43,3 +43,11 @@ fn reference_header() {
     assert!(inspect(&pdf, "pdffonts", &["-"]).contains("LiterationSans"));
     assert!(inspect(&pdf, "pdfinfo", &["-"]).contains("(A4)"));
 }
+#[test]
+fn renders_summary() {
+    let output = text();
+    assert!(
+        output.contains("SUMMARY Software engineer building tools for transport planners"),
+        "{output}"
+    );
+}
