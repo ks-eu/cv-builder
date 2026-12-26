@@ -68,6 +68,23 @@
           "github": "https://github.com/alex-example/rail-delay"
         }
       ]
+    },
+    {
+      "type": "volunteering",
+      "entries": [
+        {
+          "title": "Volunteer Ride Coordinator",
+          "employer": "Avon Community Cycling",
+          "location": "Bristol, UK",
+          "start": "2023-03",
+          "end": "2025-10",
+          "summary": "Organised monthly group rides for people new to cycling in the city.",
+          "bullets": [
+            "Mapped eight low-traffic routes and recorded accessible rest stops for each ride.",
+            "Trained 12 volunteers to lead rides and carry out pre-ride bicycle checks."
+          ]
+        }
+      ]
     }
   ]
 }

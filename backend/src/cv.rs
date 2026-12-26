@@ -77,6 +77,17 @@ pub struct Project {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn volunteering_uses_the_role_layout() {
+        let section: Section = serde_json::from_value(
+            json!({"type":"volunteering","entries":[entry("volunteering")]}),
+        )
+        .unwrap();
+        let Section::Volunteering(roles) = section else {
+            panic!("expected a volunteer role")
+        };
+        assert_eq!(roles[0].employer, "Avon Community Cycling");
+    }
+    #[test]
     fn projects_entry() {
         round_trip::<Project>(entry("projects"));
         assert!(serde_json::from_value::<Project>(json!({})).is_err());
