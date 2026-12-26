@@ -44,7 +44,16 @@
   #bullets(item)
 ]
 
+#let role(item) = [
+  #row(strong(item.title), period(item))
+  #row(emph(item.employer), emph(item.location))
+  #item.summary
+  #bullets(item)
+]
+
 #let layouts = (
+  work_experience: ("Work Experience", role),
+  volunteering: ("Extracurricular / Volunteering", role),
   education: ("Education", education),
   summary: ("Summary", summary),
 )
