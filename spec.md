@@ -260,7 +260,7 @@ All entry fields in the table are required. Each value is a string unless marked
 
 ## Generating a PDF
 
-Install the Typst CLI and LiterationSans Nerd Font for the reference layout. Run `typst compile cv.typ` from the repository root to render the example into [cv.pdf](cv.pdf). This standalone command reads the local fixture directly and skips Rust validation.
+Install LiterationSans Nerd Font for the reference layout. If you have the Typst CLI, run `typst compile cv.typ` from the repository root to render the example into [cv.pdf](cv.pdf). That standalone command reads the local fixture directly and skips Rust validation.
 
 For incoming JSON, call the synchronous Rust library function from [backend/src/pdf.rs](backend/src/pdf.rs).
 
@@ -268,8 +268,8 @@ For incoming JSON, call the synchronous Rust library function from [backend/src/
 pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError>
 ```
 
-Serde maps the input to [the CV types](backend/src/cv.rs). Rust checks the fields, serialises the validated CV and quotes the JSON as a single Typst string. The compiler reads the embedded template and data from stdin and returns PDF bytes on stdout. The final `#render(json("cv.json"))` line in the template is the standalone entry point that Rust replaces for each request.
+Serde maps the input to [the CV types](backend/src/cv.rs). Rust checks the fields and serialises the validated CV. The embedded Typst compiler reads `cv.typ` and the request-specific `cv.json` from memory through its `World` interface. It discovers system fonts and can also use Typst’s bundled fonts. The PDF exporter returns bytes directly to Rust. The backend does not require the Typst CLI.
 
-`CvError` distinguishes JSON or schema errors, invalid field values, process I/O failures and Typst compilation diagnostics. When integrating with Axum, run this blocking call through `tokio::task::spawn_blocking`.
+`CvError` distinguishes JSON or schema errors, invalid field values and Typst compilation or PDF export diagnostics. When integrating with Axum, run this blocking call through `tokio::task::spawn_blocking`.
 
 Run `cargo test --manifest-path backend/Cargo.toml` from the repository root. The PDF tests also require the Poppler commands `pdftotext`, `pdfinfo` and `pdffonts`.

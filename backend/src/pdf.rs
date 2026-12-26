@@ -8,7 +8,9 @@ use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World};
 use typst_kit::fonts::{self, FontStore};
 
-const TEMPLATE: &str = include_str!("../../cv.typ");
+static TEMPLATE: LazyLock<Source> =
+    LazyLock::new(|| Source::new(file_id("cv.typ"), include_str!("../../cv.typ").into()));
+static DATA_ID: LazyLock<FileId> = LazyLock::new(|| file_id("cv.json"));
 static LIBRARY: LazyLock<LazyHash<Library>> = LazyLock::new(|| LazyHash::new(Library::default()));
 static FONTS: LazyLock<FontStore> = LazyLock::new(|| {
     let mut fonts = FontStore::new();
@@ -29,7 +31,7 @@ pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError> {
     let cv: Cv = serde_json::from_slice(input).map_err(CvError::Json)?;
     cv.validate().map_err(CvError::Invalid)?;
     let json = serde_json::to_vec(&cv).map_err(CvError::Json)?;
-    compile(TEMPLATE, json)
+    compile(TEMPLATE.clone(), json)
 }
 
 fn file_id(path: &str) -> FileId {
@@ -67,7 +69,7 @@ impl World for CvWorld {
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {
-        if id == file_id("cv.json") {
+        if id == *DATA_ID {
             Ok(self.data.clone())
         } else {
             self.source(id)
@@ -84,9 +86,9 @@ impl World for CvWorld {
     }
 }
 
-fn compile(template: &str, json: Vec<u8>) -> Result<Vec<u8>, CvError> {
+fn compile(template: Source, json: Vec<u8>) -> Result<Vec<u8>, CvError> {
     let world = CvWorld {
-        template: Source::new(file_id("cv.typ"), template.to_owned()),
+        template,
         data: Bytes::new(json),
     };
     let document = compilation_result(typst::compile(&world).output)?;
@@ -112,7 +114,7 @@ mod tests {
     #[test]
     fn invalid_template_returns_diagnostics() {
         assert!(matches!(
-            compile("#let =", vec![]),
+            compile(Source::detached("#let ="), vec![]),
             Err(CvError::Compilation(message)) if message.contains("expected")
         ));
     }
