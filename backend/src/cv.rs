@@ -2,6 +2,32 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct Cv {
+    pub header: Header,
+    pub sections: Vec<Section>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(
+    tag = "type",
+    content = "entries",
+    rename_all = "snake_case",
+    deny_unknown_fields
+)]
+pub enum Section {
+    Summary(Vec<Summary>),
+    Education(Vec<Education>),
+    Projects(Vec<Project>),
+    Publications(Vec<Publication>),
+    Certifications(Vec<Certification>),
+    Awards(Vec<Award>),
+    Skills(Vec<Skill>),
+    WorkExperience(Vec<WorkExperience>),
+    Volunteering(Vec<WorkExperience>),
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Header {
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -79,25 +105,6 @@ pub struct Project {
 }
 
 #[derive(Debug, Deserialize, Serialize)]
-#[serde(
-    tag = "type",
-    content = "entries",
-    rename_all = "snake_case",
-    deny_unknown_fields
-)]
-pub enum Section {
-    Summary(Vec<Summary>),
-    Education(Vec<Education>),
-    Projects(Vec<Project>),
-    Publications(Vec<Publication>),
-    Certifications(Vec<Certification>),
-    Awards(Vec<Award>),
-    Skills(Vec<Skill>),
-    WorkExperience(Vec<WorkExperience>),
-    Volunteering(Vec<WorkExperience>),
-}
-
-#[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Publication {
     pub title: String,
@@ -131,13 +138,6 @@ pub struct Award {
 pub struct Skill {
     pub category: String,
     pub skills: Vec<String>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Cv {
-    pub header: Header,
-    pub sections: Vec<Section>,
 }
 
 fn check_link(link: &str) -> Result<(), &'static str> {
@@ -213,6 +213,9 @@ impl Cv {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
     #[test]
     fn ongoing_entries_require_an_explicit_null_end() {
         let mut cv = example();
@@ -226,9 +229,6 @@ mod tests {
             }
         }
     }
-
-    use super::*;
-    use serde_json::{Value, json};
 
     #[test]
     fn invalid_payloads_are_rejected() {
