@@ -3,6 +3,10 @@ use axum::body::{Body, to_bytes};
 use axum::http::{Request, header};
 use axum::response::Response;
 
+async fn submit(request: Request<Body>) -> Response {
+    pdf(State(Arc::new(Semaphore::new(1))), request).await
+}
+
 fn post_cv(body: impl Into<Body>) -> Request<Body> {
     Request::post("/cv/pdf")
         .header(header::CONTENT_TYPE, "application/json; charset=utf-8")
@@ -27,7 +31,7 @@ async fn download_full_or_header_only_cv() {
         include_str!("../../cv.json"),
         r#"{"header":{"name":"Zoë"},"sections":[]}"#,
     ] {
-        let response = pdf(post_cv(input)).await;
+        let response = submit(post_cv(input)).await;
         assert_eq!(response.status(), 200);
         assert_eq!(response.headers()[header::CONTENT_TYPE], "application/pdf");
         assert_eq!(
@@ -48,9 +52,9 @@ async fn distinguish_json_and_cv_errors() {
         "{",
         r#"{"header":{"name":"private"},"sections":[]} []"#,
     ] {
-        assert_error(pdf(post_cv(input)).await, 400, "invalid_json").await;
+        assert_error(submit(post_cv(input)).await, 400, "invalid_json").await;
     }
-    assert_error(pdf(post_cv(vec![0xff])).await, 400, "invalid_json").await;
+    assert_error(submit(post_cv(vec![0xff])).await, 400, "invalid_json").await;
     for input in [
         "null",
         "[]",
@@ -58,7 +62,7 @@ async fn distinguish_json_and_cv_errors() {
         r#"{"header":{"name":" "},"sections":[]}"#,
         r#"{"header":{"name":"private"},"sections":[{"type":"other","entries":[]}]}"#,
     ] {
-        assert_error(pdf(post_cv(input)).await, 422, "invalid_cv").await;
+        assert_error(submit(post_cv(input)).await, 422, "invalid_cv").await;
     }
 }
 
@@ -82,13 +86,13 @@ async fn check_media_type_before_reading_the_body() {
                 .headers_mut()
                 .insert(header::CONTENT_TYPE, value.parse().unwrap());
         }
-        assert_error(pdf(request).await, 415, "unsupported_media_type").await;
+        assert_error(submit(request).await, 415, "unsupported_media_type").await;
     }
     let mut compressed = post_cv("");
     compressed
         .headers_mut()
         .insert(header::CONTENT_ENCODING, "gzip".parse().unwrap());
-    assert_error(pdf(compressed).await, 415, "unsupported_media_type").await;
+    assert_error(submit(compressed).await, 415, "unsupported_media_type").await;
 }
 
 #[tokio::test]
@@ -99,7 +103,7 @@ async fn count_streamed_bytes_without_content_length() {
         request
             .headers_mut()
             .insert(header::CONTENT_ENCODING, "identity".parse().unwrap());
-        let response = pdf(request).await;
+        let response = submit(request).await;
         if size == 2 * 1024 * 1024 {
             assert_error(response, 400, "invalid_json").await;
         } else {

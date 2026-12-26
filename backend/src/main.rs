@@ -1,20 +1,23 @@
 use axum::{
     Json, Router,
     body::Bytes,
-    extract::{DefaultBodyLimit, FromRequest, Request},
+    extract::{DefaultBodyLimit, FromRequest, Request, State},
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
     routing::post,
 };
 use backend::{CvError, generate_pdf};
-use tokio::net::TcpListener;
+use std::sync::Arc;
+use tokio::{net::TcpListener, sync::Semaphore};
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
-    let app = Router::new().route(
-        "/cv/pdf",
-        post(pdf).layer(DefaultBodyLimit::max(2 * 1024 * 1024)),
-    );
+    let app = Router::new()
+        .route(
+            "/cv/pdf",
+            post(pdf).layer(DefaultBodyLimit::max(2 * 1024 * 1024)),
+        )
+        .with_state(Arc::new(Semaphore::new(1)));
     let listener = TcpListener::bind("127.0.0.1:3000").await?;
     println!("Listening on http://{}", listener.local_addr()?);
     axum::serve(listener, app).await
@@ -72,7 +75,7 @@ fn accepts_json(headers: &HeaderMap) -> bool {
     is_json && types.next().is_none() && plain
 }
 
-async fn pdf(request: Request) -> Response {
+async fn pdf(State(permits): State<Arc<Semaphore>>, request: Request) -> Response {
     if !accepts_json(request.headers()) {
         return error(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
@@ -100,7 +103,26 @@ async fn pdf(request: Request) -> Response {
     if std::str::from_utf8(&bytes).is_err() {
         return invalid_json();
     }
-    match tokio::task::spawn_blocking(move || generate_pdf(&bytes)).await {
+    render(permits, move || generate_pdf(&bytes)).await
+}
+
+async fn render(
+    permits: Arc<Semaphore>,
+    generate: impl FnOnce() -> Result<Vec<u8>, CvError> + Send + 'static,
+) -> Response {
+    let Ok(permit) = permits.try_acquire_owned() else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "renderer_busy",
+            "The renderer is busy. Try again shortly.",
+        );
+    };
+    match tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        generate()
+    })
+    .await
+    {
         Ok(Ok(pdf)) => (
             [
                 (header::CONTENT_TYPE, "application/pdf"),
