@@ -138,6 +138,37 @@ pub struct Cv {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn invalid_payloads_are_rejected() {
+        assert!(serde_json::from_str::<Cv>("{").is_err());
+        for (path, value) in [
+            ("/sections/0/type", json!("typo")),
+            ("/sections/1/entries/0/start", json!("2026-01")),
+            ("/sections/2/entries/0/end", json!("2020-01")),
+            ("/sections/4/entries/0/end", json!("2020-01")),
+            ("/sections/3/entries/0/github", json!("file:///etc/passwd")),
+            ("/sections/5/entries/0/url", json!("javascript:alert(1)")),
+            ("/header/github", json!("relative")),
+            ("/header/email", json!("missing-at")),
+            ("/header/name", json!(" ")),
+        ] {
+            let mut input = example();
+            *input.pointer_mut(path).unwrap() = value;
+            assert!(
+                serde_json::from_value::<Cv>(input)
+                    .and_then(|cv| cv.validate().map_err(serde::de::Error::custom))
+                    .is_err(),
+                "{path}"
+            );
+        }
+        let mut typo = example();
+        typo["header"]["emial"] = json!("unexpected");
+        assert!(serde_json::from_value::<Cv>(typo).is_err());
+        serde_json::from_value::<Cv>(example())
+            .unwrap()
+            .validate()
+            .unwrap();
+    }
     use super::*;
     use serde_json::{Value, json};
 
