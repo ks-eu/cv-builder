@@ -12,6 +12,41 @@ pub struct Header {
     pub linkedin: Option<String>,
 }
 
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(try_from = "String")]
+pub struct Month(String);
+
+impl TryFrom<String> for Month {
+    type Error = &'static str;
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let valid = matches!(
+            value.as_bytes(),
+            [
+                b'0'..=b'9',
+                b'0'..=b'9',
+                b'0'..=b'9',
+                b'0'..=b'9',
+                b'-',
+                b'0',
+                b'1'..=b'9'
+            ] | [
+                b'0'..=b'9',
+                b'0'..=b'9',
+                b'0'..=b'9',
+                b'0'..=b'9',
+                b'-',
+                b'1',
+                b'0'..=b'2'
+            ]
+        );
+        if valid && !value.starts_with("0000") {
+            Ok(Self(value))
+        } else {
+            Err("expected YYYY-MM")
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
