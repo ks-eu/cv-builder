@@ -106,6 +106,16 @@
           "url": "https://example.org/publications/rail-delays"
         }
       ]
+    },
+    {
+      "type": "certifications",
+      "entries": [
+        {
+          "name": "Certificate in Transport Data Analysis",
+          "date": "2024-03",
+          "institution": "Westbridge Institute of Transport"
+        }
+      ]
     }
   ]
 }

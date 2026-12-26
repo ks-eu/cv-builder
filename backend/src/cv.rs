@@ -101,6 +101,11 @@ pub struct Publication {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn certifications_entry() {
+        round_trip::<Certification>(entry("certifications"));
+        assert!(serde_json::from_value::<Certification>(json!({})).is_err());
+    }
+    #[test]
     fn publications_entry() {
         round_trip::<Publication>(entry("publications"));
         assert!(serde_json::from_value::<Publication>(json!({})).is_err());
