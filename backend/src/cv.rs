@@ -38,6 +38,24 @@ impl TryFrom<String> for Month {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn summary_entry() {
+        round_trip::<Summary>(entry("summary"));
+        assert!(serde_json::from_value::<Summary>(json!({})).is_err());
+    }
+    fn example() -> Value {
+        serde_json::from_str(include_str!("../../cv.json")).unwrap()
+    }
+    fn entry(tag: &str) -> Value {
+        let cv = example();
+        let section = cv["sections"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["type"] == tag)
+            .unwrap();
+        section["entries"][0].clone()
+    }
+    #[test]
     fn month_requires_a_real_year_and_month() {
         round_trip::<Month>(json!("2024-09"));
         for bad in [

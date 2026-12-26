@@ -1,0 +1,18 @@
+{
+  "header": {
+    "name": "Alex Morgan",
+    "email": "alex.morgan@example.com",
+    "github": "https://github.com/alex-example",
+    "linkedin": "https://www.linkedin.com/in/alex-morgan-example"
+  },
+  "sections": [
+    {
+      "type": "summary",
+      "entries": [
+        {
+          "text": "Software engineer building tools for transport planners and dispatchers. I use journey data to identify delays and help teams plan routes and shifts."
+        }
+      ]
+    }
+  ]
+}
