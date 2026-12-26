@@ -35,6 +35,12 @@ impl TryFrom<String> for Month {
     }
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Summary {
+    pub text: String,
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
