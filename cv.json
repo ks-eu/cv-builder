@@ -29,6 +29,24 @@
           ]
         }
       ]
+    },
+    {
+      "type": "work_experience",
+      "entries": [
+        {
+          "title": "Software Engineer",
+          "employer": "Northbank Logistics",
+          "location": "Bristol, UK",
+          "start": "2022-07",
+          "end": null,
+          "summary": "Build routing tools for dispatchers managing 12,000 deliveries a day.",
+          "bullets": [
+            "Cut route planning time from 18 minutes to 6 by caching travel times between frequent stops.",
+            "Prevented duplicate alerts when drivers reconnected after losing mobile coverage.",
+            "Worked with six dispatchers to simplify the late deliveries report, saving 30 minutes per shift."
+          ]
+        }
+      ]
     }
   ]
 }
