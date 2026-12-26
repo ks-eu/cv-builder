@@ -273,3 +273,32 @@ Serde maps the input to [the CV types](backend/src/cv.rs). Rust checks the field
 `CvError` distinguishes JSON or schema errors, invalid field values and Typst compilation or PDF export diagnostics. When integrating with Axum, run this blocking call through `tokio::task::spawn_blocking`.
 
 Run `cargo test --manifest-path backend/Cargo.toml` from the repository root. The PDF tests also require the Poppler commands `pdftotext`, `pdfinfo` and `pdffonts`.
+
+## HTTP endpoint
+
+Run `cargo run --manifest-path backend/Cargo.toml` from the repository root. Send the complete CV object as the request body to `POST /cv/pdf`.
+
+```sh
+curl --fail-with-body --show-error \
+  -H 'Content-Type: application/json' \
+  --data-binary @cv.json \
+  http://127.0.0.1:3000/cv/pdf -o /tmp/preview.pdf
+```
+
+A successful request returns `200 OK` with `Content-Type: application/pdf` and `Content-Disposition: attachment; filename="cv.pdf"`. The server sends `Cache-Control: no-store` for both downloads and handler errors.
+
+The smallest complete payload is `{"header":{"name":"Alex Morgan"},"sections":[]}`. The server accepts UTF-8 JSON up to 2 MiB. Media type parameters are allowed. Omit Content-Encoding or use identity.
+
+Handler errors return JSON such as `{"error":"invalid_json","message":"Expected a UTF-8 JSON document."}`. Use the error code for program logic.
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_json` | Invalid UTF-8, empty body, JSON syntax error or unexpected end |
+| 400 | `invalid_body` | Request body could not be read |
+| 413 | `payload_too_large` | Request exceeded 2 MiB |
+| 415 | `unsupported_media_type` | Missing or unsupported media type or encoding |
+| 422 | `invalid_cv` | Schema or validation failure |
+| 500 | `render_failed` | Compilation, export or worker failure |
+| 503 | `renderer_busy` | One render is already running. Retry after it finishes. |
+
+The first detected error determines the response. Axum handles unknown paths and unsupported methods with 404 and 405. The server runs one render at a time. If a client disconnects during rendering, the worker holds its slot until it exits.

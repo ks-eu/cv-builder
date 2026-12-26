@@ -117,12 +117,12 @@ async fn render(
             "The renderer is busy. Try again shortly.",
         );
     };
-    match tokio::task::spawn_blocking(move || {
+    // A disconnected client can drop the handler while the blocking worker keeps running.
+    let worker = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         generate()
-    })
-    .await
-    {
+    });
+    match worker.await {
         Ok(Ok(pdf)) => (
             [
                 (header::CONTENT_TYPE, "application/pdf"),
