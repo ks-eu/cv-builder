@@ -9,7 +9,7 @@ pub enum CvError {
     Json(serde_json::Error),
     Invalid(&'static str),
     Io(io::Error),
-    Compilation,
+    Compilation(String),
 }
 
 /// Parses a complete CV and runs the local Typst compiler synchronously.
@@ -22,10 +22,22 @@ pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError> {
     let template = TEMPLATE
         .trim_end()
         .strip_suffix("#render(json(\"cv.json\"))")
-        .ok_or(CvError::Compilation)?;
+        .ok_or_else(|| CvError::Compilation("missing template entry point".into()))?;
     let source = format!("{template}#render(json(bytes({literal})))");
-    let mut child = Command::new("typst")
-        .args(["compile", "--format", "pdf", "-", "-"])
+    compile("typst", &source)
+}
+
+fn compile(program: &str, source: &str) -> Result<Vec<u8>, CvError> {
+    let mut child = Command::new(program)
+        .args([
+            "compile",
+            "--diagnostic-format",
+            "short",
+            "--format",
+            "pdf",
+            "-",
+            "-",
+        ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -34,7 +46,9 @@ pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError> {
     let write_result = child.stdin.take().unwrap().write_all(source.as_bytes());
     let output = child.wait_with_output().map_err(CvError::Io)?;
     if !output.status.success() {
-        return Err(CvError::Compilation);
+        return Err(CvError::Compilation(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
     }
     write_result.map_err(CvError::Io)?;
     Ok(output.stdout)
