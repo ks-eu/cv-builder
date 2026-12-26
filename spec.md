@@ -207,3 +207,69 @@ Group related skills on one line per type. Repeat the line for each category, us
 **Programming Languages:** Rust, Python, JavaScript, SQL\
 **Technologies:** SQLite, Axum, Docker, Git, Linux\
 **Languages:** English (native), Spanish (professional working proficiency)
+
+## JSON contract
+
+[cv.json](cv.json) contains a complete example with all nine sections. The root object has two required fields.
+
+- `header` contains a nonblank `name` and optional `email`, `linkedin` and `github` strings. Omit unused contacts.
+- `sections` is an ordered array. Each section has a `type` string and an `entries` array. The type selects a Rust `Section` variant and the corresponding Typst layout. Empty sections produce no heading.
+
+For example, a CV with one ongoing role looks like this.
+
+```json
+{
+  "header": { "name": "Alex Morgan" },
+  "sections": [
+    {
+      "type": "work_experience",
+      "entries": [
+        {
+          "title": "Software Engineer",
+          "employer": "Northbank Logistics",
+          "location": "Bristol, UK",
+          "start": "2022-07",
+          "end": null,
+          "summary": "Build routing tools for dispatchers.",
+          "bullets": ["Reduced route planning time by two thirds."]
+        }
+      ]
+    }
+  ]
+}
+```
+
+All entry fields in the table are required. Each value is a string unless marked as an array or a nullable date. Rust rejects unknown fields and section types.
+
+| Section type | Fields in each entry |
+| --- | --- |
+| `summary` | `text` |
+| `education` | `institution`, `qualification`, `start`, `end`, `summary`, `bullets` |
+| `work_experience` | `title`, `employer`, `location`, `start`, `end`, `summary`, `bullets` |
+| `projects` | `name`, `stack`, `summary`, `bullets`, `github` |
+| `volunteering` | Same fields as `work_experience`. Use `employer` for the organisation. |
+| `publications` | `title`, `date`, `authors`, `journal`, `summary`, `bullets`, `url` |
+| `certifications` | `name`, `date`, `institution` |
+| `awards` | `name`, `date`, `institution`, `summary` |
+| `skills` | `category`, `skills` |
+
+- `bullets`, `stack`, `authors` and `skills` are ordered arrays of strings. Use `[]` for an entry without bullets.
+- `date`, `start` and `end` use `YYYY-MM`. Only `end` accepts JSON `null`, displayed as Present. A dated end must be on or after the start.
+- Supply absolute HTTP or HTTPS addresses for `github`, `linkedin` and `url`. Supply a bare email address without mail parameters.
+- Treat all strings as plain text. Typst supplies the headings, emphasis, bullet markers and link labels.
+
+## Generating a PDF
+
+Install the Typst CLI and LiterationSans Nerd Font for the reference layout. Run `typst compile cv.typ` from the repository root to render the example into [cv.pdf](cv.pdf). This standalone command reads the local fixture directly and skips Rust validation.
+
+For incoming JSON, call the synchronous Rust library function from [backend/src/pdf.rs](backend/src/pdf.rs).
+
+```rust
+pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError>
+```
+
+Serde maps the input to [the CV types](backend/src/cv.rs). Rust checks the fields, serialises the validated CV and quotes the JSON as a single Typst string. The compiler reads the embedded template and data from stdin and returns PDF bytes on stdout. The final `#render(json("cv.json"))` line in the template is the standalone entry point that Rust replaces for each request.
+
+`CvError` distinguishes JSON or schema errors, invalid field values, process I/O failures and Typst compilation diagnostics. When integrating with Axum, run this blocking call through `tokio::task::spawn_blocking`.
+
+Run `cargo test --manifest-path backend/Cargo.toml` from the repository root. The PDF tests also require the Poppler commands `pdftotext`, `pdfinfo` and `pdffonts`.
