@@ -78,3 +78,16 @@ fn renders_roles() {
     );
     assert!(output.contains("Mar 2023 – Oct 2025"), "{output}");
 }
+#[test]
+fn renders_projects() {
+    let output = text();
+    assert!(output.contains("PROJECTS Rail Delay Explorer"), "{output}");
+    assert!(
+        output.contains("Rust, Axum, SQLite, JavaScript"),
+        "{output}"
+    );
+    assert!(
+        output.contains("Project Link: github.com/alex-example/rail-delay"),
+        "{output}"
+    );
+}
