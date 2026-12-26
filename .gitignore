@@ -3,3 +3,4 @@
 /frontend/dist/
 .env
 /frontend/test-results/
+/plans/
