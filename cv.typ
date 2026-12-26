@@ -59,7 +59,17 @@
   #align(left)[_Project Link:_ #web(item.github)]
 ]
 
+#let publication(item) = [
+  #row(strong(item.title), date(item.date))
+  #item.authors.join(", ") \
+  #emph(item.journal) \
+  #item.summary
+  #bullets(item)
+  #align(left)[_Publication Link:_ #web(item.url)]
+]
+
 #let layouts = (
+  publications: ("Publications", publication),
   projects: ("Projects", project),
   work_experience: ("Work Experience", role),
   volunteering: ("Extracurricular / Volunteering", role),
