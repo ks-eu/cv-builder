@@ -44,6 +44,11 @@ pub struct Summary {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn education_entry() {
+        round_trip::<Education>(entry("education"));
+        assert!(serde_json::from_value::<Education>(json!({})).is_err());
+    }
+    #[test]
     fn summary_entry() {
         round_trip::<Summary>(entry("summary"));
         assert!(serde_json::from_value::<Summary>(json!({})).is_err());

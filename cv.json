@@ -13,6 +13,22 @@
           "text": "Software engineer building tools for transport planners and dispatchers. I use journey data to identify delays and help teams plan routes and shifts."
         }
       ]
+    },
+    {
+      "type": "education",
+      "entries": [
+        {
+          "institution": "University of Bristol",
+          "qualification": "BSc Computer Science",
+          "start": "2019-09",
+          "end": "2022-06",
+          "summary": "First-class honours, specialising in databases and transport modelling.",
+          "bullets": [
+            "Compared three methods for forecasting train delays using two years of arrival records.",
+            "Studied database systems, algorithms and data visualisation."
+          ]
+        }
+      ]
     }
   ]
 }
