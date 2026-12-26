@@ -10,7 +10,7 @@
       "type": "summary",
       "entries": [
         {
-          "text": "Software engineer building tools for transport planners and dispatchers. I use journey data to identify delays and help teams plan routes and shifts."
+          "text": "Software engineer building tools for transport planners and dispatchers to track delays and plan routes."
         }
       ]
     },
@@ -42,7 +42,6 @@
           "summary": "Build routing tools for dispatchers managing 12,000 deliveries a day.",
           "bullets": [
             "Cut route planning time from 18 minutes to 6 by caching travel times between frequent stops.",
-            "Prevented duplicate alerts when drivers reconnected after losing mobile coverage.",
             "Worked with six dispatchers to simplify the late deliveries report, saving 30 minutes per shift."
           ]
         }
