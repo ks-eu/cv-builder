@@ -115,6 +115,13 @@ pub struct Award {
     pub summary: String,
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Skill {
+    pub category: String,
+    pub skills: Vec<String>,
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
