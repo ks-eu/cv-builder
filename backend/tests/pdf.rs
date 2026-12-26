@@ -241,3 +241,30 @@ fn sample_fits_one_page() {
         1
     );
 }
+
+#[test]
+fn generates_pdf_without_typst_on_path() {
+    const CHILD: &str = "CV_BUILDER_TEST_WITHOUT_TYPST";
+    if std::env::var_os(CHILD).is_some() {
+        let pdf = backend::generate_pdf(include_bytes!("../../cv.json")).unwrap();
+        assert!(pdf.starts_with(b"%PDF-"));
+        return;
+    }
+
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "generates_pdf_without_typst_on_path",
+            "--nocapture",
+        ])
+        .env(CHILD, "1")
+        .env("PATH", "")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
