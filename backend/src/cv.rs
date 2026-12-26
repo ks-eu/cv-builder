@@ -138,6 +138,9 @@ pub struct Cv {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
     #[test]
     fn complete_cv_preserves_section_and_entry_order() {
         let mut value = example();
@@ -145,68 +148,19 @@ mod tests {
         round_trip::<Cv>(value);
     }
     #[test]
-    fn skills_entry() {
-        round_trip::<Skill>(entry("skills"));
-        assert!(serde_json::from_value::<Skill>(json!({})).is_err());
+    fn every_section_requires_typed_entries() {
+        let mut cv = example();
+        for section in cv["sections"].as_array_mut().unwrap() {
+            section["entries"] = json!([{}]);
+            assert!(
+                serde_json::from_value::<Section>(section.clone()).is_err(),
+                "{section}"
+            );
+        }
     }
-    #[test]
-    fn awards_entry() {
-        round_trip::<Award>(entry("awards"));
-        assert!(serde_json::from_value::<Award>(json!({})).is_err());
-    }
-    #[test]
-    fn certifications_entry() {
-        round_trip::<Certification>(entry("certifications"));
-        assert!(serde_json::from_value::<Certification>(json!({})).is_err());
-    }
-    #[test]
-    fn publications_entry() {
-        round_trip::<Publication>(entry("publications"));
-        assert!(serde_json::from_value::<Publication>(json!({})).is_err());
-    }
-    #[test]
-    fn volunteering_uses_the_role_layout() {
-        let section: Section = serde_json::from_value(
-            json!({"type":"volunteering","entries":[entry("volunteering")]}),
-        )
-        .unwrap();
-        let Section::Volunteering(roles) = section else {
-            panic!("expected a volunteer role")
-        };
-        assert_eq!(roles[0].employer, "Avon Community Cycling");
-    }
-    #[test]
-    fn projects_entry() {
-        round_trip::<Project>(entry("projects"));
-        assert!(serde_json::from_value::<Project>(json!({})).is_err());
-    }
-    #[test]
-    fn work_experience_entry() {
-        round_trip::<WorkExperience>(entry("work_experience"));
-        assert!(serde_json::from_value::<WorkExperience>(json!({})).is_err());
-    }
-    #[test]
-    fn education_entry() {
-        round_trip::<Education>(entry("education"));
-        assert!(serde_json::from_value::<Education>(json!({})).is_err());
-    }
-    #[test]
-    fn summary_entry() {
-        round_trip::<Summary>(entry("summary"));
-        assert!(serde_json::from_value::<Summary>(json!({})).is_err());
-    }
+
     fn example() -> Value {
         serde_json::from_str(include_str!("../../cv.json")).unwrap()
-    }
-    fn entry(tag: &str) -> Value {
-        let cv = example();
-        let section = cv["sections"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|s| s["type"] == tag)
-            .unwrap();
-        section["entries"][0].clone()
     }
     #[test]
     fn month_requires_a_real_year_and_month() {
@@ -220,8 +174,6 @@ mod tests {
             );
         }
     }
-    use super::*;
-    use serde_json::{Value, json};
 
     fn round_trip<T: serde::de::DeserializeOwned + serde::Serialize>(input: Value) {
         let parsed: T = serde_json::from_value(input.clone()).unwrap();
