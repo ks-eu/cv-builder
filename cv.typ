@@ -78,7 +78,10 @@
   #item.summary
 ]
 
+#let skill(item) = [*#(item.category):* #item.skills.join(", ")]
+
 #let layouts = (
+  skills: ("Skills", skill),
   certifications: ("Certifications", certification),
   awards: ("Awards / Honours", award),
   publications: ("Publications", publication),
