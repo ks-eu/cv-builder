@@ -62,3 +62,19 @@ fn renders_education() {
     assert!(output.contains("BSc Computer Science"), "{output}");
     assert!(output.contains("Compared three methods"), "{output}");
 }
+#[test]
+fn renders_roles() {
+    let output = text();
+    assert!(
+        output.contains("WORK EXPERIENCE Software Engineer"),
+        "{output}"
+    );
+    assert!(output.contains("Jul 2022 – Present"), "{output}");
+    assert!(output.contains("Northbank Logistics"), "{output}");
+    assert!(output.contains("Bristol, UK"), "{output}");
+    assert!(
+        output.contains("EXTRACURRICULAR / VOLUNTEERING Volunteer Ride Coordinator"),
+        "{output}"
+    );
+    assert!(output.contains("Mar 2023 – Oct 2025"), "{output}");
+}
