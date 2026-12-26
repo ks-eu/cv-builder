@@ -106,6 +106,15 @@ pub struct Certification {
     pub institution: String,
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Award {
+    pub name: String,
+    pub date: Month,
+    pub institution: String,
+    pub summary: String,
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
