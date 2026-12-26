@@ -148,3 +148,21 @@ fn renders_skills() {
         "{output}"
     );
 }
+#[test]
+fn generate_pdf_from_json() {
+    let pdf = backend::generate_pdf(include_bytes!("../../cv.json")).unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
+    let rendered = inspect(&pdf, "pdftotext", &["-", "-"]);
+    assert_eq!(rendered, inspect(&sample_pdf(), "pdftotext", &["-", "-"]));
+    let urls = inspect(&pdf, "pdfinfo", &["-url", "-"]);
+    for link in [
+        "mailto:alex.morgan@example.com",
+        "https://github.com/alex-example/rail-delay",
+        "https://example.org/publications/rail-delays",
+    ] {
+        assert!(urls.contains(link));
+    }
+    assert!(backend::generate_pdf(b"{").is_err());
+    let input = br#"{"header":{"name":" "},"sections":[]}"#;
+    assert!(backend::generate_pdf(input).is_err());
+}
