@@ -19,31 +19,19 @@ pub struct Month(String);
 impl TryFrom<String> for Month {
     type Error = &'static str;
     fn try_from(value: String) -> Result<Self, Self::Error> {
-        let valid = matches!(
-            value.as_bytes(),
-            [
-                b'0'..=b'9',
-                b'0'..=b'9',
-                b'0'..=b'9',
-                b'0'..=b'9',
-                b'-',
-                b'0',
-                b'1'..=b'9'
-            ] | [
-                b'0'..=b'9',
-                b'0'..=b'9',
-                b'0'..=b'9',
-                b'0'..=b'9',
-                b'-',
-                b'1',
-                b'0'..=b'2'
-            ]
-        );
-        if valid && !value.starts_with("0000") {
-            Ok(Self(value))
-        } else {
-            Err("expected YYYY-MM")
+        let Some((year, month)) = value.split_once('-') else {
+            return Err("expected YYYY-MM");
+        };
+        if year.len() != 4
+            || year == "0000"
+            || !year.bytes().all(|b| b.is_ascii_digit())
+            || month.len() != 2
+            || !month.bytes().all(|b| b.is_ascii_digit())
+            || !("01"..="12").contains(&month)
+        {
+            return Err("expected YYYY-MM");
         }
+        Ok(Self(value))
     }
 }
 
