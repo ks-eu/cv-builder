@@ -146,8 +146,8 @@ fn check_link(link: &str) -> Result<(), &'static str> {
     Ok(())
 }
 
-fn check_range(start: &Month, end: &Option<Month>) -> Result<(), &'static str> {
-    if end.as_ref().is_some_and(|end| end < start) {
+fn check_range(start: &Month, end: Option<&Month>) -> Result<(), &'static str> {
+    if end.is_some_and(|end| end < start) {
         return Err("end precedes start");
     }
     Ok(())
@@ -175,12 +175,12 @@ impl Cv {
             match section {
                 Section::Education(entries) => {
                     for e in entries {
-                        check_range(&e.start, &e.end)?;
+                        check_range(&e.start, e.end.as_ref())?;
                     }
                 }
                 Section::WorkExperience(entries) | Section::Volunteering(entries) => {
                     for e in entries {
-                        check_range(&e.start, &e.end)?;
+                        check_range(&e.start, e.end.as_ref())?;
                     }
                 }
                 Section::Projects(entries) => {
