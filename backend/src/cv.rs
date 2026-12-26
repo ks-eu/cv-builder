@@ -98,6 +98,14 @@ pub struct Publication {
     pub url: String,
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Certification {
+    pub name: String,
+    pub date: Month,
+    pub institution: String,
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
