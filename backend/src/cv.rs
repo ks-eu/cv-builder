@@ -47,6 +47,8 @@ pub struct Education {
     pub institution: String,
     pub qualification: String,
     pub start: Month,
+    // Missing dates are errors. Only an explicit null means the entry is ongoing.
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     pub end: Option<Month>,
     pub summary: String,
     pub bullets: Vec<String>,
@@ -59,6 +61,8 @@ pub struct WorkExperience {
     pub employer: String,
     pub location: String,
     pub start: Month,
+    // Missing dates are errors. Only an explicit null means the entry is ongoing.
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     pub end: Option<Month>,
     pub summary: String,
     pub bullets: Vec<String>,
