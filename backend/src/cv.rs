@@ -52,6 +52,18 @@ pub struct Education {
     pub bullets: Vec<String>,
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkExperience {
+    pub title: String,
+    pub employer: String,
+    pub location: String,
+    pub start: Month,
+    pub end: Option<Month>,
+    pub summary: String,
+    pub bullets: Vec<String>,
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
