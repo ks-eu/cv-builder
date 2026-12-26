@@ -189,3 +189,30 @@ fn cv_content_is_literal_and_cannot_set_mail_headers() {
         Err(backend::CvError::Invalid(_))
     ));
 }
+#[test]
+fn pages_keep_all_entries_and_omit_empty_sections() {
+    let entries:Vec<_>=(0..80).map(|i|serde_json::json!({
+ "name":format!("Course {i:02} on sustainable transport modelling and regional commuting patterns in large metropolitan areas"),"institution":"Westbridge Institute","date":"2025-10"
+ })).collect();
+    let input = serde_json::json!({"header":{"name":"Alex Morgan"},"sections":[
+    {"type":"projects","entries":[]},
+    {"type":"certifications","entries":entries},
+    {"type":"education","entries":[{"institution":"Westbridge","qualification":"Certificate","start":"2026-01","end":null,"summary":"Part time","bullets":[]}]}
+    ]});
+    let pdf = backend::generate_pdf(&serde_json::to_vec(&input).unwrap()).unwrap();
+    let output = inspect(&pdf, "pdftotext", &["-", "-"]);
+    assert!(output.matches('\u{c}').count() > 1);
+    assert_eq!(output.matches("Westbridge Institute").count(), 80);
+    assert!(output.find("Course 00").unwrap() < output.find("Course 79").unwrap());
+    assert!(output.contains("Part time") && !output.contains("PROJECTS") && !output.contains('|'));
+}
+
+#[test]
+fn sample_fits_one_page() {
+    assert_eq!(
+        inspect(sample_pdf(), "pdftotext", &["-", "-"])
+            .matches('\u{c}')
+            .count(),
+        1
+    );
+}
