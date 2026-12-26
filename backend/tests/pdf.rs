@@ -2,18 +2,21 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-fn sample_pdf() -> Vec<u8> {
-    let output = Command::new("typst")
-        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())
-        .args(["compile", "--format", "pdf", "cv.typ", "-"])
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    output.stdout
+fn sample_pdf() -> &'static [u8] {
+    static PDF: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    PDF.get_or_init(|| {
+        let output = Command::new("typst")
+            .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())
+            .args(["compile", "--format", "pdf", "cv.typ", "-"])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        output.stdout
+    })
 }
 
 fn inspect(pdf: &[u8], tool: &str, args: &[&str]) -> String {
@@ -30,7 +33,7 @@ fn inspect(pdf: &[u8], tool: &str, args: &[&str]) -> String {
 }
 
 fn text() -> String {
-    inspect(&sample_pdf(), "pdftotext", &["-", "-"])
+    inspect(sample_pdf(), "pdftotext", &["-", "-"])
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
@@ -40,8 +43,8 @@ fn text() -> String {
 fn reference_header() {
     assert!(text().starts_with("Alex Morgan alex.morgan@example.com | linkedin.com/in/alex-morgan-example | github.com/alex-example"));
     let pdf = sample_pdf();
-    assert!(inspect(&pdf, "pdffonts", &["-"]).contains("LiterationSans"));
-    assert!(inspect(&pdf, "pdfinfo", &["-"]).contains("(A4)"));
+    assert!(inspect(pdf, "pdffonts", &["-"]).contains("LiterationSans"));
+    assert!(inspect(pdf, "pdfinfo", &["-"]).contains("(A4)"));
 }
 #[test]
 fn renders_summary() {
@@ -153,7 +156,7 @@ fn generate_pdf_from_json() {
     let pdf = backend::generate_pdf(include_bytes!("../../cv.json")).unwrap();
     assert!(pdf.starts_with(b"%PDF-"));
     let rendered = inspect(&pdf, "pdftotext", &["-", "-"]);
-    assert_eq!(rendered, inspect(&sample_pdf(), "pdftotext", &["-", "-"]));
+    assert_eq!(rendered, inspect(sample_pdf(), "pdftotext", &["-", "-"]));
     let urls = inspect(&pdf, "pdfinfo", &["-url", "-"]);
     for link in [
         "mailto:alex.morgan@example.com",

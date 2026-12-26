@@ -20,7 +20,8 @@ pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError> {
     // Quote the serialised JSON as one string literal, including its escape characters.
     let literal = serde_json::to_string(&json).map_err(CvError::Json)?;
     let template = TEMPLATE
-        .strip_suffix("#render(json(\"cv.json\"))\n")
+        .trim_end()
+        .strip_suffix("#render(json(\"cv.json\"))")
         .ok_or(CvError::Compilation)?;
     let source = format!("{template}#render(json(bytes({literal})))");
     let mut child = Command::new("typst")
