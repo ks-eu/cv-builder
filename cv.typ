@@ -22,8 +22,23 @@
   }
 }
 
+#let summary(item) = item.text
+
+#let layouts = (
+  summary: ("Summary", summary),
+)
+
 #let render(cv) = {
   header(cv.header)
+  for section in cv.sections {
+    if section.entries.len() == 0 or section.type not in layouts { continue }
+    let (title, display) = layouts.at(section.type)
+    heading(level: 1, title)
+    for (index, item) in section.entries.enumerate() {
+      if index > 0 { v(4pt) }
+      display(item)
+    }
+  }
 }
 
 #render(json("cv.json"))
