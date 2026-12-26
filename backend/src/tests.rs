@@ -107,3 +107,35 @@ async fn count_streamed_bytes_without_content_length() {
         }
     }
 }
+
+#[tokio::test]
+async fn disconnected_client_keeps_the_render_permit_until_worker_finishes() {
+    let permits = Arc::new(Semaphore::new(1));
+    let worker_permits = permits.clone();
+    let (started, wait_for_start) = tokio::sync::oneshot::channel();
+    let (release, wait_for_release) = std::sync::mpsc::channel();
+    let task = tokio::spawn(async move {
+        render(worker_permits, move || {
+            started.send(()).unwrap();
+            wait_for_release.recv().unwrap();
+            Ok(Vec::new())
+        })
+        .await
+    });
+    wait_for_start.await.unwrap();
+    task.abort();
+    assert!(task.await.unwrap_err().is_cancelled());
+    let busy = render(permits.clone(), || panic!("busy worker should not start")).await;
+    assert_error(busy, 503, "renderer_busy").await;
+    release.send(()).unwrap();
+    drop(permits.acquire().await.unwrap());
+    assert_eq!(render(permits, || Ok(vec![])).await.status(), 200);
+}
+
+#[tokio::test]
+async fn panic_returns_generic_error_and_releases_the_permit() {
+    let permits = Arc::new(Semaphore::new(1));
+    let response = render(permits.clone(), || panic!("private diagnostics")).await;
+    assert_error(response, 500, "render_failed").await;
+    assert_eq!(permits.available_permits(), 1);
+}
