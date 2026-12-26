@@ -1,7 +1,7 @@
 use axum::{
     Json, Router,
     body::Bytes,
-    extract::{FromRequest, Request},
+    extract::{DefaultBodyLimit, FromRequest, Request},
     http::{StatusCode, header},
     response::{IntoResponse, Response},
     routing::post,
@@ -11,7 +11,10 @@ use tokio::net::TcpListener;
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
-    let app = Router::new().route("/cv/pdf", post(pdf));
+    let app = Router::new().route(
+        "/cv/pdf",
+        post(pdf).layer(DefaultBodyLimit::max(2 * 1024 * 1024)),
+    );
     let listener = TcpListener::bind("127.0.0.1:3000").await?;
     println!("Listening on http://{}", listener.local_addr()?);
     axum::serve(listener, app).await
@@ -56,12 +59,40 @@ fn render_error(err: CvError) -> Response {
 }
 
 async fn pdf(request: Request) -> Response {
-    let Ok(bytes) = Bytes::from_request(request, &()).await else {
+    let headers = request.headers();
+    let mut types = headers.get_all(header::CONTENT_TYPE).iter();
+    let is_json = types
+        .next()
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(';').next())
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("application/json"));
+    let plain = headers
+        .get_all(header::CONTENT_ENCODING)
+        .iter()
+        .all(|v| v.as_bytes().eq_ignore_ascii_case(b"identity"));
+    if !is_json || types.next().is_some() || !plain {
         return error(
-            StatusCode::BAD_REQUEST,
-            "invalid_body",
-            "Could not read the request body.",
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "unsupported_media_type",
+            "Send uncompressed application/json.",
         );
+    }
+    let bytes = match Bytes::from_request(request, &()).await {
+        Ok(bytes) => bytes,
+        Err(err) if err.status() == StatusCode::PAYLOAD_TOO_LARGE => {
+            return error(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "payload_too_large",
+                "Request body exceeds 2 MiB.",
+            );
+        }
+        Err(_) => {
+            return error(
+                StatusCode::BAD_REQUEST,
+                "invalid_body",
+                "Could not read the request body.",
+            );
+        }
     };
     if std::str::from_utf8(&bytes).is_err() {
         return invalid_json();
