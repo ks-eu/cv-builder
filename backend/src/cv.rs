@@ -67,6 +67,11 @@ pub struct WorkExperience {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn projects_entry() {
+        round_trip::<Project>(entry("projects"));
+        assert!(serde_json::from_value::<Project>(json!({})).is_err());
+    }
+    #[test]
     fn work_experience_entry() {
         round_trip::<WorkExperience>(entry("work_experience"));
         assert!(serde_json::from_value::<WorkExperience>(json!({})).is_err());

@@ -47,6 +47,27 @@
           ]
         }
       ]
+    },
+    {
+      "type": "projects",
+      "entries": [
+        {
+          "name": "Rail Delay Explorer",
+          "stack": [
+            "Rust",
+            "Axum",
+            "SQLite",
+            "JavaScript"
+          ],
+          "summary": "Built a web application that compares delays across 40 commuter routes.",
+          "bullets": [
+            "Processed 3 GB of timetable records using less than 150 MB of memory.",
+            "Reduced median query time from 420 ms to 35 ms by indexing station pairs and departure times.",
+            "Added tests for cancelled services, overnight journeys and daylight saving changes."
+          ],
+          "github": "https://github.com/alex-example/rail-delay"
+        }
+      ]
     }
   ]
 }
