@@ -161,6 +161,8 @@ impl Cv {
         }
         if let Some(email) = &header.email {
             if email.contains(char::is_whitespace)
+                || email.contains(char::is_control)
+                || email.contains(['?', '#', '%', '&'])
                 || !email.split_once('@').is_some_and(|(user, host)| {
                     !user.is_empty() && !host.is_empty() && !host.contains('@')
                 })
