@@ -71,3 +71,39 @@ async fn renderer_errors_are_private() {
     )
     .await;
 }
+
+#[tokio::test]
+async fn check_media_type_before_reading_the_body() {
+    for value in [None, Some("text/plain"), Some("application/jsonp")] {
+        let mut request = post_cv("");
+        request.headers_mut().remove(header::CONTENT_TYPE);
+        if let Some(value) = value {
+            request
+                .headers_mut()
+                .insert(header::CONTENT_TYPE, value.parse().unwrap());
+        }
+        assert_error(pdf(request).await, 415, "unsupported_media_type").await;
+    }
+    let mut compressed = post_cv("");
+    compressed
+        .headers_mut()
+        .insert(header::CONTENT_ENCODING, "gzip".parse().unwrap());
+    assert_error(pdf(compressed).await, 415, "unsupported_media_type").await;
+}
+
+#[tokio::test]
+async fn count_streamed_bytes_without_content_length() {
+    for size in [2 * 1024 * 1024, 2 * 1024 * 1024 + 1] {
+        let stream = Body::from(vec![b' '; size]).into_data_stream();
+        let mut request = post_cv(Body::from_stream(stream));
+        request
+            .headers_mut()
+            .insert(header::CONTENT_ENCODING, "identity".parse().unwrap());
+        let response = pdf(request).await;
+        if size == 2 * 1024 * 1024 {
+            assert_error(response, 400, "invalid_json").await;
+        } else {
+            assert_error(response, 413, "payload_too_large").await;
+        }
+    }
+}
