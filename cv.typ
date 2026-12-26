@@ -24,7 +24,28 @@
 
 #let summary(item) = item.text
 
+#let date(value) = {
+  if value == none { return "Present" }
+  let months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+  let (year, month) = value.split("-")
+  months.at(int(month) - 1) + " " + year
+}
+
+#let period(item) = date(item.start) + " – " + date(item.end)
+#let row(left, right) = grid(columns: (1fr, auto), column-gutter: 6pt, left, right)
+#let bullets(item) = {
+  if item.bullets.len() > 0 { list(..item.bullets) }
+}
+
+#let education(item) = [
+  #row(strong(item.institution), period(item))
+  #emph(item.qualification) \
+  #item.summary
+  #bullets(item)
+]
+
 #let layouts = (
+  education: ("Education", education),
   summary: ("Summary", summary),
 )
 
