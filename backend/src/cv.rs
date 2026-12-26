@@ -136,6 +136,70 @@ pub struct Cv {
     pub sections: Vec<Section>,
 }
 
+fn check_link(link: &str) -> Result<(), &'static str> {
+    let uri = link
+        .parse::<axum::http::Uri>()
+        .map_err(|_| "invalid web address")?;
+    if !matches!(uri.scheme_str(), Some("http" | "https")) || uri.host().is_none_or(str::is_empty) {
+        return Err("expected an absolute HTTP or HTTPS link");
+    }
+    Ok(())
+}
+
+fn check_range(start: &Month, end: &Option<Month>) -> Result<(), &'static str> {
+    if end.as_ref().is_some_and(|end| end < start) {
+        return Err("end precedes start");
+    }
+    Ok(())
+}
+
+impl Cv {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        let header = &self.header;
+        if header.name.trim().is_empty() {
+            return Err("missing name");
+        }
+        if let Some(email) = &header.email {
+            if email.contains(char::is_whitespace)
+                || !email.split_once('@').is_some_and(|(user, host)| {
+                    !user.is_empty() && !host.is_empty() && !host.contains('@')
+                })
+            {
+                return Err("invalid email address");
+            }
+        }
+        for url in header.github.iter().chain(&header.linkedin) {
+            check_link(url)?;
+        }
+        for section in &self.sections {
+            match section {
+                Section::Education(entries) => {
+                    for e in entries {
+                        check_range(&e.start, &e.end)?;
+                    }
+                }
+                Section::WorkExperience(entries) | Section::Volunteering(entries) => {
+                    for e in entries {
+                        check_range(&e.start, &e.end)?;
+                    }
+                }
+                Section::Projects(entries) => {
+                    for e in entries {
+                        check_link(&e.github)?;
+                    }
+                }
+                Section::Publications(entries) => {
+                    for e in entries {
+                        check_link(&e.url)?;
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
